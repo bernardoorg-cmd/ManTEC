@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weiku — Gestão de Manutenção</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#111214;--bg2:#18191d;--bg3:#1f2025;--bg4:#27282f;--bg5:#2e3038;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#f0f0f0;--text2:#9fa3b0;--text3:#555a6a;
+  --orange:#e8611a;--orange2:#ff7a35;--orange-d:rgba(232,97,26,0.15);--orange-b:rgba(232,97,26,0.3);
+  --red:#e84444;--red-d:rgba(232,68,68,0.12);
+  --yellow:#f0b429;--yellow-d:rgba(240,180,41,0.12);
+  --green:#2ecc8a;--green-d:rgba(46,204,138,0.12);
+  --blue:#4f8ef7;--blue-d:rgba(79,142,247,0.12);
+  --purple:#a855f7;--purple-d:rgba(168,85,247,0.12);
+  --radius:6px;--radius-lg:10px;
+  --font:'Barlow',sans-serif;--font-c:'Barlow Condensed',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6}
+#login-screen{min-height:100vh;display:flex;align-items:stretch}
+.login-left{flex:1;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;padding:3rem;max-width:440px}
+.login-right{flex:1;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:2rem}
+.brand-mark{display:flex;align-items:center;gap:12px;margin-bottom:3rem}
+.brand-icon{width:44px;height:44px;background:var(--orange);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-family:var(--font-c);font-size:20px;font-weight:700;color:#fff}
+.brand-name{font-family:var(--font-c);font-size:22px;font-weight:700;letter-spacing:0.04em}
+.brand-sub{font-size:11px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;margin-top:1px}
+.login-headline{font-family:var(--font-c);font-size:34px;font-weight:700;line-height:1.1;margin-bottom:0.5rem}
+.login-headline span{color:var(--orange)}
+.login-tagline{font-size:13px;color:var(--text3);margin-bottom:2.5rem}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;font-family:var(--font-c)}
+.field input,.field select,.field textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:14px;padding:10px 14px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--orange)}
+.field select option{background:var(--bg3)}
+.field textarea{resize:vertical;min-height:80px}
+.btn-login{width:100%;padding:13px;background:var(--orange);border:none;border-radius:var(--radius);color:#fff;font-family:var(--font-c);font-size:16px;font-weight:600;letter-spacing:0.05em;cursor:pointer;transition:background .15s;margin-top:0.5rem}
+.btn-login:hover{background:var(--orange2)}
+.btn-login:disabled{opacity:0.5;cursor:not-allowed}
+.login-hint{margin-top:1.75rem;padding:1rem 1.25rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);font-size:12px;color:var(--text3);line-height:2}
+.login-hint strong{color:var(--text2)}
+.login-visual{width:100%;max-width:400px;background:var(--bg3);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem 2rem;gap:2rem}
+.lv-row{display:flex;gap:2.5rem;align-items:center}
+.lv-stat{text-align:center}
+.lv-num{font-family:var(--font-c);font-size:48px;font-weight:700;color:var(--orange);line-height:1}
+.lv-label{font-size:11px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;margin-top:4px}
+.lv-divider{width:1px;height:50px;background:var(--border2)}
+@media(max-width:768px){#login-screen{flex-direction:column}.login-left{max-width:100%;border-right:none;border-bottom:1px solid var(--border)}.login-right{display:none}}
+#app{display:none;min-height:100vh;flex-direction:column}
+.topbar{height:54px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 1.5rem;gap:1rem;position:sticky;top:0;z-index:100}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.topbar-icon{width:30px;height:30px;background:var(--orange);border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--font-c);font-size:14px;font-weight:700;color:#fff}
+.topbar-name{font-family:var(--font-c);font-size:16px;font-weight:700;letter-spacing:0.05em}
+.topbar-module{font-size:11px;color:var(--text3);letter-spacing:0.06em;text-transform:uppercase;margin-left:4px}
+.topbar-sep{flex:1}
+.realtime-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.user-badge{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:999px;padding:4px 12px 4px 4px}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--font-c)}
+.av-op{background:var(--green-d);color:var(--green);border:1px solid var(--green)}
+.av-tec{background:var(--blue-d);color:var(--blue);border:1px solid var(--blue)}
+.av-adm{background:var(--orange-d);color:var(--orange);border:1px solid var(--orange)}
+.user-name{font-size:13px;color:var(--text2);font-weight:500}
+.user-role{font-size:10px;color:var(--text3);font-family:var(--font-c);letter-spacing:0.05em;text-transform:uppercase}
+.btn-logout{background:none;border:1px solid var(--border);color:var(--text3);padding:6px 12px;border-radius:var(--radius);cursor:pointer;font-size:12px;font-family:var(--font);transition:all .15s}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+.main{max-width:1200px;margin:0 auto;padding:2rem 1.5rem;flex:1}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2rem;gap:1rem;flex-wrap:wrap}
+.page-title{font-family:var(--font-c);font-size:26px;font-weight:700;letter-spacing:0.02em}
+.page-title span{color:var(--orange)}
+.page-sub{font-size:13px;color:var(--text3);margin-top:2px}
+.tabs{display:flex;gap:2px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:3px;margin-bottom:1.5rem;width:fit-content;flex-wrap:wrap}
+.tab{padding:7px 18px;border-radius:var(--radius);font-size:13px;cursor:pointer;color:var(--text3);transition:all .15s;border:none;background:none;font-family:var(--font);font-weight:500}
+.tab.active{background:var(--orange);color:#fff}
+.tab:not(.active):hover{color:var(--text);background:var(--bg4)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:2rem}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem}
+.stat-label{font-family:var(--font-c);font-size:11px;letter-spacing:0.08em;color:var(--text3);text-transform:uppercase;margin-bottom:6px}
+.stat-value{font-family:var(--font-c);font-size:30px;font-weight:700;line-height:1}
+.sv-orange{color:var(--orange)}.sv-red{color:var(--red)}.sv-yellow{color:var(--yellow)}.sv-green{color:var(--green)}.sv-blue{color:var(--blue)}
+.filters{display:flex;gap:6px;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center}
+.filter-btn{padding:5px 14px;border-radius:999px;font-size:12px;font-family:var(--font-c);font-weight:600;letter-spacing:0.04em;cursor:pointer;border:1px solid var(--border);background:none;color:var(--text3);transition:all .15s}
+.filter-btn:hover,.filter-btn.active{border-color:var(--orange);color:var(--orange);background:var(--orange-d)}
+.filter-btn.f-red.active{border-color:var(--red);color:var(--red);background:var(--red-d)}
+.filter-btn.f-yellow.active{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-d)}
+.filter-btn.f-green.active{border-color:var(--green);color:var(--green);background:var(--green-d)}
+.filter-divider{width:1px;height:22px;background:var(--border2)}
+.chamados-list{display:flex;flex-direction:column;gap:8px}
+.chamado-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem 1rem 1.5rem;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.chamado-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.p-urgente::before{background:var(--red)}.p-normal::before{background:var(--yellow)}.p-baixa::before{background:var(--green)}
+.chamado-card:hover{border-color:var(--border2);background:var(--bg4)}
+.chamado-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:6px;flex-wrap:wrap}
+.chamado-id{font-family:var(--font-c);font-size:11px;color:var(--text3);letter-spacing:0.06em}
+.chamado-title{font-size:15px;font-weight:600;color:var(--text);flex:1}
+.badges{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-family:var(--font-c);font-weight:600;letter-spacing:0.04em;white-space:nowrap}
+.b-urgente{background:var(--red-d);color:var(--red);border:1px solid var(--red)}
+.b-normal{background:var(--yellow-d);color:var(--yellow);border:1px solid var(--yellow)}
+.b-baixa{background:var(--green-d);color:var(--green);border:1px solid var(--green)}
+.b-aberto{background:var(--blue-d);color:var(--blue);border:1px solid var(--blue)}
+.b-em_andamento{background:var(--yellow-d);color:var(--yellow);border:1px solid var(--yellow)}
+.b-aguardando_validacao{background:var(--orange-d);color:var(--orange);border:1px solid var(--orange)}
+.b-concluido{background:var(--green-d);color:var(--green);border:1px solid var(--green)}
+.b-cancelado{background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--border2)}
+.b-maquina{background:rgba(79,142,247,.08);color:var(--blue);border:1px solid rgba(79,142,247,.3);font-size:10px}
+.chamado-meta{display:flex;gap:14px;font-size:12px;color:var(--text3);flex-wrap:wrap;margin-top:5px}
+.chamado-desc{font-size:13px;color:var(--text2);margin-top:5px;line-height:1.5}
+.chamado-thumb{width:44px;height:44px;border-radius:var(--radius);object-fit:cover;border:1px solid var(--border);flex-shrink:0}
+.validation-banner{margin-top:8px;padding:6px 10px;background:var(--orange-d);border:1px solid var(--orange-b);border-radius:var(--radius);font-size:12px;color:var(--orange);font-weight:500}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:flex-start;justify-content:center;z-index:200;padding:2rem 1rem;overflow-y:auto}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:620px;padding:2rem;position:relative}
+.modal-header{margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:var(--font-c);font-size:20px;font-weight:700;letter-spacing:.02em}
+.close-btn{background:none;border:1px solid var(--border);color:var(--text3);width:28px;height:28px;border-radius:var(--radius);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.close-btn:hover{border-color:var(--red);color:var(--red)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:500px){.form-row{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:var(--radius);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--orange);color:#fff}.btn-primary:hover:not(:disabled){background:var(--orange2)}
+.btn-secondary{background:var(--bg4);border:1px solid var(--border2);color:var(--text2)}.btn-secondary:hover{background:var(--bg5)}
+.btn-danger{background:var(--red-d);border:1px solid var(--red);color:var(--red)}.btn-danger:hover{background:rgba(232,68,68,.2)}
+.btn-green{background:var(--green-d);border:1px solid var(--green);color:var(--green)}.btn-green:hover{background:rgba(46,204,138,.2)}
+.btn-excel{background:rgba(21,128,61,.15);border:1px solid rgba(21,128,61,.5);color:#4ade80}.btn-excel:hover{background:rgba(21,128,61,.25)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);flex-wrap:wrap}
+.machine-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-top:6px}
+.machine-btn{padding:10px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--bg3);cursor:pointer;transition:all .15s;text-align:left}
+.machine-btn:hover,.machine-btn.selected{border-color:var(--orange);background:var(--orange-d)}
+.machine-name{font-size:13px;font-weight:600;color:var(--text)}
+.machine-model{font-size:11px;color:var(--text3);font-family:var(--font-c);letter-spacing:.04em;margin-top:2px}
+.machine-btn.selected .machine-name{color:var(--orange)}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:1.25rem}
+.detail-label{font-family:var(--font-c);font-size:10px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;margin-bottom:3px}
+.detail-value{font-size:14px;color:var(--text)}
+.img-preview{width:100%;max-height:220px;object-fit:cover;border-radius:var(--radius);border:1px solid var(--border);margin-top:6px}
+.history-entry{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2)}
+.history-time{font-family:var(--font-c);color:var(--text3);white-space:nowrap;flex-shrink:0}
+.section-divider{border:none;border-top:1px solid var(--border);margin:1.25rem 0}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:1rem}
+.alert-error{background:var(--red-d);color:var(--red);border:1px solid var(--red)}
+.alert-success{background:var(--green-d);color:var(--green);border:1px solid var(--green)}
+.alert-warn{background:var(--orange-d);color:var(--orange);border:1px solid var(--orange)}
+.img-upload-area{border:1px dashed var(--border2);border-radius:var(--radius);padding:1.25rem;text-align:center;cursor:pointer;color:var(--text3);font-size:13px;transition:all .15s;background:var(--bg)}
+.img-upload-area:hover{border-color:var(--orange);color:var(--orange);background:var(--orange-d)}
+.img-upload-area input{display:none}
+.preview-wrap{position:relative;display:inline-block;margin-top:8px}
+.preview-wrap img{max-height:110px;border-radius:var(--radius);border:1px solid var(--border)}
+.preview-wrap button{position:absolute;top:3px;right:3px;background:var(--red);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{text-align:left;font-family:var(--font-c);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:8px 12px;border-bottom:1px solid var(--border)}
+.data-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2)}
+.data-table tr:hover td{background:var(--bg3)}
+.btn-sm{padding:4px 12px;font-size:11px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);background:none;color:var(--text3);transition:all .15s;font-family:var(--font);font-weight:500}
+.btn-sm:hover{border-color:var(--orange);color:var(--orange)}
+.btn-sm.danger:hover{border-color:var(--red);color:var(--red)}
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:1.5rem}
+.dash-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem}
+.dash-card-title{font-family:var(--font-c);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.dash-card canvas{max-height:220px}
+/* CATÁLOGO */
+.catalog-section{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:1rem;overflow:hidden}
+.catalog-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.catalog-head-title{font-family:var(--font-c);font-size:13px;font-weight:700;color:var(--text);letter-spacing:.04em}
+.catalog-body{padding:12px 16px}
+.catalog-tag{display:inline-flex;align-items:center;gap:6px;background:var(--bg4);border:1px solid var(--border2);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--text2);margin:3px}
+.catalog-tag button{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:0;line-height:1;transition:color .15s}
+.catalog-tag button:hover{color:var(--red)}
+.catalog-add-row{display:flex;gap:8px;margin-top:10px}
+.catalog-add-row input{flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;padding:7px 12px;outline:none}
+.catalog-add-row input:focus{border-color:var(--orange)}
+/* REL */
+.rel-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem}
+.rel-title{font-family:var(--font-c);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+.rel-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;align-items:center}
+.rel-bar-wrap{height:5px;background:var(--bg4);border-radius:3px;margin-top:3px;overflow:hidden}
+.rel-bar{height:100%;background:var(--orange);border-radius:3px}
+.empty-state{text-align:center;padding:3.5rem;color:var(--text3);font-size:13px}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.3}
+.status-select{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;padding:7px 10px;cursor:pointer;outline:none}
+.status-select:focus{border-color:var(--orange)}
+.loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:1rem}
+.loading-spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:var(--font-c);font-size:13px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Conectando...</div>
+</div>
+
+<div id="login-screen" style="display:none">
+  <div class="login-left">
+    <div class="brand-mark">
+      <div class="brand-icon">W</div>
+      <div><div class="brand-name">WEIKU</div><div class="brand-sub">Gestão de Manutenção</div></div>
+    </div>
+    <h1 class="login-headline">Controle<br>de <span>Chamados</span></h1>
+    <p class="login-tagline">Acesse com suas credenciais para continuar</p>
+    <div id="login-alert"></div>
+    <div class="field"><label>Usuário</label><input type="text" id="login-user" placeholder="seu.login" autocomplete="username"></div>
+    <div class="field"><label>Senha</label><input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <button class="btn-login" id="btn-entrar" onclick="doLogin()">ENTRAR</button>
+    <div class="login-hint">
+      <strong>Primeiro acesso:</strong> use as credenciais abaixo.<br>
+      operador1 / op123 — Operador de Produção<br>
+      tecnico1 / tec123 — Técnico de Manutenção<br>
+      admin / adm123 — Administrador
+    </div>
+  </div>
+  <div class="login-right">
+    <div class="login-visual">
+      <div class="lv-stat"><div class="lv-num" id="lv-total">—</div><div class="lv-label">Chamados</div></div>
+      <div class="lv-row">
+        <div class="lv-stat"><div class="lv-num" style="font-size:32px;color:var(--red)" id="lv-urgente">—</div><div class="lv-label">Urgentes</div></div>
+        <div class="lv-divider"></div>
+        <div class="lv-stat"><div class="lv-num" style="font-size:32px;color:var(--yellow)" id="lv-andamento">—</div><div class="lv-label">Andamento</div></div>
+        <div class="lv-divider"></div>
+        <div class="lv-stat"><div class="lv-num" style="font-size:32px;color:var(--green)" id="lv-concluido">—</div><div class="lv-label">Concluídos</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="app" style="display:none;flex-direction:column">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon">W</div>
+      <span class="topbar-name">WEIKU</span>
+      <span class="topbar-module">/ Manutenção</span>
+    </div>
+    <div class="topbar-sep"></div>
+    <div class="realtime-dot" title="Tempo real ativo"></div>
+    <div class="user-badge">
+      <div class="avatar" id="top-avatar"></div>
+      <div><div class="user-name" id="top-name"></div><div class="user-role" id="top-role"></div></div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Sair</button>
+  </div>
+  <div class="main" id="main-content"></div>
+</div>
+
+<!-- MODAL: NOVO CHAMADO -->
+<div class="modal-overlay" id="modal-novo" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Abrir Chamado</div>
+      <button class="close-btn" onclick="closeModal('modal-novo')">✕</button>
+    </div>
+    <div class="field">
+      <label>Título / Problema *</label>
+      <input type="text" id="f-titulo" placeholder="Descreva o problema brevemente">
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label>Setor *</label>
+        <select id="f-setor" onchange="updateFormCatalog()">
+          <option value="">Selecione...</option>
+        </select>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field">
+          <label>Tipo *</label>
+          <select id="f-tipo"><option value="">Selecione...</option></select>
+        </div>
+        <div class="field">
+          <label>Prioridade</label>
+          <select id="f-prioridade">
+            <option value="normal">Normal</option>
+            <option value="urgente">Urgente</option>
+            <option value="baixa">Baixa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Equipamento / Máquina *</label>
+      <div id="machine-selector"></div>
+    </div>
+    <div class="field">
+      <label>Motivo / Defeito *</label>
+      <select id="f-motivo"><option value="">Selecione...</option></select>
+    </div>
+    <div class="field">
+      <label>Descrição Adicional</label>
+      <textarea id="f-descricao" placeholder="Informações complementares (opcional)..."></textarea>
+    </div>
+    <div class="field">
+      <label>Foto do Problema (opcional)</label>
+      <div class="img-upload-area" onclick="document.getElementById('f-foto').click()">
+        <div id="foto-preview-wrap">📷 Clique para anexar uma foto</div>
+        <input type="file" id="f-foto" accept="image/*" onchange="handleFoto(event,'foto-preview-wrap','novo')">
+      </div>
+    </div>
+    <div id="form-alert"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-novo')">Cancelar</button>
+      <button class="btn btn-primary" id="btn-salvar-chamado" onclick="salvarChamado()">Abrir Chamado</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETALHE -->
+<div class="modal-overlay" id="modal-detalhe" style="display:none">
+  <div class="modal" style="max-width:680px" id="detalhe-content"></div>
+</div>
+
+<!-- MODAL: USUÁRIO -->
+<div class="modal-overlay" id="modal-usuario" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-user-title">Novo Usuário</div>
+      <button class="close-btn" onclick="closeModal('modal-usuario')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Nome Completo</label><input type="text" id="u-nome" placeholder="João da Silva"></div>
+      <div class="field"><label>Login</label><input type="text" id="u-login" placeholder="joao.silva"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Senha</label><input type="password" id="u-senha" placeholder="••••••••"></div>
+      <div class="field">
+        <label>Perfil</label>
+        <select id="u-perfil">
+          <option value="operador">Operador de Produção</option>
+          <option value="tecnico">Técnico de Manutenção</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+    </div>
+    <div id="user-form-alert"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('modal-usuario')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarUsuario()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, doc,
+  getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
+  onSnapshot, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey:"AIzaSyCU42n130NQeD6Inat8XoukenfiWwqEgPQ",
+  authDomain:"manutencaotec.firebaseapp.com",
+  projectId:"manutencaotec",
+  storageBucket:"manutencaotec.firebasestorage.app",
+  messagingSenderId:"904078549938",
+  appId:"1:904078549938:web:f32f139ad6ad1b84b97aab"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+// ── CATÁLOGO PADRÃO ───────────────────────────
+const CATALOG_DEFAULT = {
+  setores: ['Corte','Montagem','Administrativo','Expedição','Utilidades'],
+  tipos:   ['Elétrica','Mecânica','Hidráulica','Pneumática','Instrumentação','Civil','Outros'],
+  equipamentos: {
+    'Corte':    ['Centro de Corte — Pertici','Centro de Usinagem — Thorwesten','Solda 4 Cabeças — Graf'],
+    'Montagem': ['Bancada de Montagem 1','Bancada de Montagem 2','Mesa de Acabamento'],
+    'Utilidades':['Compressor','Sistema de Ar Comprimido','Quadro Elétrico Principal'],
+    '_outros':  []
+  },
+  motivos: [
+    'Parada total da máquina','Parada parcial / redução de produção',
+    'Ruído anormal','Vibração excessiva','Vazamento (óleo/ar/água)',
+    'Falha elétrica / curto','Erro de CNC / software','Desgaste de componente',
+    'Quebra de peça','Superaquecimento','Ajuste / regulagem','Manutenção preventiva'
+  ]
+};
+
+// ── ESTADO ────────────────────────────────────
+let CU=null, allChamados=[], allUsers=[], catalog=null;
+let unsubChamados=null, unsubUsers=null, unsubCatalog=null;
+let activeTab='chamados', filterStatus='todos', filterPriority='todas';
+let editingUserId=null, selectedMachine=null;
+let fotoBase64_novo=null, fotoBase64_exec=null, currentDetailId=null;
+let dashCharts={};
+
+const SL={aberto:'Aberto',em_andamento:'Em andamento',aguardando_validacao:'Ag. validação',concluido:'Concluído',cancelado:'Cancelado'};
+
+// ── INIT ──────────────────────────────────────
+async function init(){
+  try{
+    await seedUsersIfNeeded();
+    await seedCatalogIfNeeded();
+    startLoginStats();
+    document.getElementById('loading').style.display='none';
+    document.getElementById('login-screen').style.display='flex';
+  }catch(e){
+    document.getElementById('loading').querySelector('.loading-text').textContent='Erro de conexão. Recarregue.';
+    console.error(e);
+  }
+}
+
+async function seedUsersIfNeeded(){
+  const defaults=[
+    {id:'user-operador1',login:'operador1',senha:'op123', nome:'Carlos Oliveira',perfil:'operador'},
+    {id:'user-tecnico1', login:'tecnico1', senha:'tec123',nome:'Ricardo Lima',   perfil:'tecnico'},
+    {id:'user-admin',    login:'admin',    senha:'adm123',nome:'Ana Souza',      perfil:'admin'},
+  ];
+  for(const u of defaults){
+    const ref=doc(db,'users',u.id);
+    const s=await getDoc(ref);
+    if(!s.exists()){const{id,...d}=u;await setDoc(ref,d);}
+  }
+}
+
+async function seedCatalogIfNeeded(){
+  const ref=doc(db,'config','catalog');
+  const s=await getDoc(ref);
+  if(!s.exists()) await setDoc(ref,CATALOG_DEFAULT);
+}
+
+function startLoginStats(){
+  onSnapshot(collection(db,'chamados'),snap=>{
+    const c=snap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('lv-total').textContent=c.length;
+    document.getElementById('lv-urgente').textContent=c.filter(x=>x.prioridade==='urgente'&&x.status!=='concluido'&&x.status!=='cancelado').length;
+    document.getElementById('lv-andamento').textContent=c.filter(x=>x.status==='em_andamento').length;
+    document.getElementById('lv-concluido').textContent=c.filter(x=>x.status==='concluido').length;
+  });
+}
+
+// ── AUTH ──────────────────────────────────────
+async function doLogin(){
+  const login=document.getElementById('login-user').value.trim();
+  const senha=document.getElementById('login-pass').value;
+  const btn=document.getElementById('btn-entrar');
+  const al=document.getElementById('login-alert');
+  if(!login||!senha) return;
+  btn.disabled=true; btn.textContent='Verificando...';
+  try{
+    const snap=await getDocs(collection(db,'users'));
+    const u=snap.docs.map(d=>({id:d.id,...d.data()})).find(x=>x.login===login&&x.senha===senha);
+    if(!u){al.innerHTML='<div class="alert alert-error">Usuário ou senha incorretos.</div>';btn.disabled=false;btn.textContent='ENTRAR';return;}
+    al.innerHTML=''; CU=u;
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    renderTopbar();
+    startRealtime();
+  }catch(e){
+    al.innerHTML='<div class="alert alert-error">Erro de conexão.</div>';
+    btn.disabled=false; btn.textContent='ENTRAR';
+  }
+}
+window.doLogin=doLogin;
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('login-screen').style.display==='flex')doLogin();});
+
+function doLogout(){
+  [unsubChamados,unsubUsers,unsubCatalog].forEach(u=>u&&u());
+  CU=null; allChamados=[]; allUsers=[]; catalog=null;
+  activeTab='chamados'; filterStatus='todos'; filterPriority='todas';
+  Object.values(dashCharts).forEach(c=>{try{c.destroy();}catch(e){}});
+  dashCharts={};
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('btn-entrar').disabled=false;
+  document.getElementById('btn-entrar').textContent='ENTRAR';
+}
+window.doLogout=doLogout;
+
+function renderTopbar(){
+  const ac={operador:'av-op',tecnico:'av-tec',admin:'av-adm'};
+  const rl={operador:'Operador',tecnico:'Técnico',admin:'Administrador'};
+  const ini=CU.nome.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();
+  document.getElementById('top-avatar').className='avatar '+ac[CU.perfil];
+  document.getElementById('top-avatar').textContent=ini;
+  document.getElementById('top-name').textContent=CU.nome;
+  document.getElementById('top-role').textContent=rl[CU.perfil];
+}
+
+// ── TEMPO REAL ────────────────────────────────
+function startRealtime(){
+  const qCh=query(collection(db,'chamados'),orderBy('abertoEm','desc'));
+  unsubChamados=onSnapshot(qCh,snap=>{
+    allChamados=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderMain();
+    if(currentDetailId){
+      const u=allChamados.find(c=>c.id===currentDetailId);
+      if(u&&document.getElementById('modal-detalhe').style.display!=='none') renderDetalheContent(u);
+    }
+  });
+  unsubUsers=onSnapshot(collection(db,'users'),snap=>{
+    allUsers=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(activeTab==='usuarios') renderMain();
+  });
+  unsubCatalog=onSnapshot(doc(db,'config','catalog'),snap=>{
+    catalog=snap.data()||CATALOG_DEFAULT;
+    if(activeTab==='catalogo') renderMain();
+  });
+}
+
+// ── ROUTER ────────────────────────────────────
+function renderMain(){
+  if(!CU) return;
+  if(CU.perfil==='operador') renderOperador();
+  else if(CU.perfil==='tecnico') renderTecnico();
+  else renderAdmin();
+}
+window.setTab=t=>{activeTab=t;renderMain();};
+window.setFilterStatus=f=>{filterStatus=f;renderMain();};
+window.setFilterPriority=f=>{filterPriority=f;renderMain();};
+
+// ── VIEWS ─────────────────────────────────────
+function renderOperador(){
+  const mine=allChamados.filter(c=>c.abertoBy===CU.nome);
+  const filt=filterChamados(mine);
+  const needsVal=mine.filter(c=>c.status==='aguardando_validacao').length;
+  document.getElementById('main-content').innerHTML=`
+    <div class="page-header">
+      <div><h1 class="page-title">Meus <span>Chamados</span></h1><p class="page-sub">Abra e acompanhe seus chamados de manutenção</p></div>
+      <button class="btn btn-primary" onclick="openModalNovo()">+ Novo Chamado</button>
+    </div>
+    ${needsVal>0?`<div class="alert alert-warn" style="margin-bottom:1.5rem">⚠ Você tem <strong>${needsVal} chamado(s)</strong> aguardando sua validação.</div>`:''}
+    ${renderStatsRow(calcStats(mine))}
+    ${renderFilters()}
+    ${renderChamadosList(filt)}`;
+}
+
+function renderTecnico(){
+  const filt=filterChamados(allChamados);
+  document.getElementById('main-content').innerHTML=`
+    <div class="page-header">
+      <div><h1 class="page-title">Painel <span>Técnico</span></h1><p class="page-sub">Gerencie chamados e registre seus reparos</p></div>
+      <button class="btn btn-primary" onclick="openModalNovo()">+ Novo Chamado</button>
+    </div>
+    ${renderStatsRow(calcStats(allChamados))}
+    ${renderFilters()}
+    ${renderChamadosList(filt)}`;
+}
+
+function renderAdmin(){
+  const tabs=[
+    {id:'chamados',label:'Chamados'},{id:'dashboard',label:'Dashboard'},
+    {id:'usuarios',label:'Usuários'},{id:'catalogo',label:'Catálogo'},
+    {id:'relatorio',label:'Relatório'}
+  ];
+  let body='';
+  const all=allChamados;
+  if(activeTab==='chamados')   body=renderStatsRow(calcStats(all))+renderFilters()+renderChamadosList(filterChamados(all));
+  else if(activeTab==='dashboard') body=renderDashboardHTML();
+  else if(activeTab==='usuarios')  body=renderUsuarios();
+  else if(activeTab==='catalogo')  body=renderCatalogo();
+  else                             body=renderRelatorio();
+  document.getElementById('main-content').innerHTML=`
+    <div class="page-header">
+      <div><h1 class="page-title">Painel <span>Administrador</span></h1><p class="page-sub">Visão completa do sistema</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${activeTab==='chamados'?'<button class="btn btn-primary" onclick="openModalNovo()">+ Novo Chamado</button>':''}
+        ${activeTab==='usuarios'?'<button class="btn btn-primary" onclick="openModalUsuario()">+ Novo Usuário</button>':''}
+        ${activeTab==='relatorio'?'<button class="btn btn-excel" onclick="exportarExcel()">⬇ Exportar Excel</button>':''}
+      </div>
+    </div>
+    <div class="tabs">${tabs.map(t=>`<button class="tab ${activeTab===t.id?'active':''}" onclick="setTab('${t.id}')">${t.label}</button>`).join('')}</div>
+    ${body}`;
+  if(activeTab==='dashboard') setTimeout(renderDashboardCharts,50);
+}
+
+// ── STATS ─────────────────────────────────────
+function calcStats(c){return{total:c.length,abertos:c.filter(x=>x.status==='aberto').length,andamento:c.filter(x=>x.status==='em_andamento').length,validacao:c.filter(x=>x.status==='aguardando_validacao').length,urgentes:c.filter(x=>x.prioridade==='urgente'&&x.status!=='concluido'&&x.status!=='cancelado').length,concluidos:c.filter(x=>x.status==='concluido').length};}
+function renderStatsRow(s){return`<div class="stats-grid"><div class="stat-card"><div class="stat-label">Total</div><div class="stat-value sv-orange">${s.total}</div></div><div class="stat-card"><div class="stat-label">Abertos</div><div class="stat-value sv-blue">${s.abertos}</div></div><div class="stat-card"><div class="stat-label">Em andamento</div><div class="stat-value sv-yellow">${s.andamento}</div></div><div class="stat-card"><div class="stat-label">Ag. validação</div><div class="stat-value sv-orange">${s.validacao}</div></div><div class="stat-card"><div class="stat-label">Urgentes</div><div class="stat-value sv-red">${s.urgentes}</div></div><div class="stat-card"><div class="stat-label">Concluídos</div><div class="stat-value sv-green">${s.concluidos}</div></div></div>`;}
+
+// ── FILTERS ───────────────────────────────────
+function filterChamados(arr){
+  return arr.filter(c=>(filterStatus==='todos'||c.status===filterStatus)&&(filterPriority==='todas'||c.prioridade===filterPriority))
+    .sort((a,b)=>{const sm={aberto:0,em_andamento:1,aguardando_validacao:2,concluido:3,cancelado:4},pm={urgente:0,normal:1,baixa:2};const sp=(sm[a.status]||0)-(sm[b.status]||0);return sp!==0?sp:(pm[a.prioridade]||1)-(pm[b.prioridade]||1);});
+}
+function renderFilters(){
+  const sts=[{id:'todos',l:'Todos'},{id:'aberto',l:'Abertos'},{id:'em_andamento',l:'Em andamento'},{id:'aguardando_validacao',l:'Ag. validação'},{id:'concluido',l:'Concluídos'},{id:'cancelado',l:'Cancelados'}];
+  const pri=[{id:'todas',l:'Todas',c:''},{id:'urgente',l:'Urgente',c:'f-red'},{id:'normal',l:'Normal',c:'f-yellow'},{id:'baixa',l:'Baixa',c:'f-green'}];
+  return`<div class="filters">${sts.map(s=>`<button class="filter-btn ${filterStatus===s.id?'active':''}" onclick="setFilterStatus('${s.id}')">${s.l}</button>`).join('')}<div class="filter-divider"></div>${pri.map(p=>`<button class="filter-btn ${p.c} ${filterPriority===p.id?'active':''}" onclick="setFilterPriority('${p.id}')">${p.l}</button>`).join('')}</div>`;
+}
+
+// ── LISTA ─────────────────────────────────────
+function fmtDate(v){if(!v)return'—';const d=v.toDate?v.toDate():new Date(v);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+function renderChamadosList(arr){
+  if(!arr.length)return`<div class="empty-state"><div class="empty-icon">📋</div>Nenhum chamado encontrado.</div>`;
+  return`<div class="chamados-list">${arr.map(c=>`
+    <div class="chamado-card p-${c.prioridade}" onclick="openDetalhe('${c.id}')">
+      <div class="chamado-head">
+        <div><div class="chamado-id">${c.id} • ${fmtDate(c.abertoEm)}</div><div class="chamado-title">${c.titulo}</div></div>
+        <div class="badges">
+          <span class="badge b-${c.prioridade}">${c.prioridade.toUpperCase()}</span>
+          <span class="badge b-${c.status}">${SL[c.status]||c.status}</span>
+          ${c.foto?`<img class="chamado-thumb" src="${c.foto}">`:''}
+        </div>
+      </div>
+      <div class="chamado-meta"><span>🏭 ${c.setor}</span><span>⚙️ ${c.equipamento||''}</span><span>🔧 ${c.tipo}</span><span>👤 ${c.abertoBy}</span></div>
+      ${c.motivo?`<div class="chamado-desc">${c.motivo}</div>`:''}
+      ${c.status==='aguardando_validacao'&&c.abertoBy===CU.nome?`<div class="validation-banner">✓ Manutenção concluída — Aguardando sua validação.</div>`:''}
+    </div>`).join('')}</div>`;
+}
+
+// ── DETALHE ───────────────────────────────────
+window.openDetalhe=function(id){
+  currentDetailId=id;
+  const c=allChamados.find(x=>x.id===id);
+  if(!c)return;
+  renderDetalheContent(c);
+  document.getElementById('modal-detalhe').style.display='flex';
+};
+
+function renderDetalheContent(c){
+  const isAdmin=CU.perfil==='admin', isTecnico=CU.perfil==='tecnico', isOwner=c.abertoBy===CU.nome;
+  const canEdit=isTecnico||isAdmin;
+  const canValidate=(CU.perfil==='operador'||isAdmin)&&c.status==='aguardando_validacao'&&(isOwner||isAdmin);
+  const isClosed=c.status==='concluido'||c.status==='cancelado';
+  const allowedSts=isAdmin?['aberto','em_andamento','aguardando_validacao','concluido','cancelado']:isTecnico?['aberto','em_andamento','aguardando_validacao']:[];
+  document.getElementById('detalhe-content').innerHTML=`
+    <div class="modal-header">
+      <div><div style="font-size:12px;color:var(--text3);font-family:var(--font-c);margin-bottom:2px">${c.id}</div><div class="modal-title">${c.titulo}</div></div>
+      <button class="close-btn" onclick="closeModal('modal-detalhe')">✕</button>
+    </div>
+    <div class="badges" style="margin-bottom:1.25rem;gap:6px">
+      <span class="badge b-${c.prioridade}">${c.prioridade.toUpperCase()}</span>
+      <span class="badge b-${c.status}">${SL[c.status]||c.status}</span>
+      <span style="font-size:12px;color:var(--text3)">• ${c.tipo}</span>
+    </div>
+    <div class="detail-grid">
+      <div><div class="detail-label">Setor</div><div class="detail-value">${c.setor}</div></div>
+      <div><div class="detail-label">Equipamento</div><div class="detail-value">${c.equipamento||'—'}</div></div>
+      <div><div class="detail-label">Motivo / Defeito</div><div class="detail-value">${c.motivo||'—'}</div></div>
+      <div><div class="detail-label">Aberto por</div><div class="detail-value">${c.abertoBy} • ${fmtDate(c.abertoEm)}</div></div>
+    </div>
+    ${c.descricao?`<div style="margin-bottom:1.25rem"><div class="detail-label">Descrição</div><div class="detail-value" style="color:var(--text2);line-height:1.6">${c.descricao}</div></div>`:''}
+    ${c.foto?`<div style="margin-bottom:1.25rem"><div class="detail-label">Foto do Problema</div><img class="img-preview" src="${c.foto}"></div>`:''}
+    <hr class="section-divider">
+    <div style="margin-bottom:1.25rem">
+      <div class="detail-label">Foto da Execução</div>
+      ${c.fotoExecucao?`<img class="img-preview" src="${c.fotoExecucao}">`:`<span style="color:var(--text3);font-size:12px">Nenhuma foto adicionada.</span>`}
+      ${canEdit&&!isClosed?`<div class="img-upload-area" style="margin-top:8px" onclick="document.getElementById('exec-foto-input').click()"><div id="exec-foto-preview">📷 Adicionar/atualizar foto da execução</div><input type="file" id="exec-foto-input" accept="image/*" onchange="handleFoto(event,'exec-foto-preview','exec')"></div>`:''}
+    </div>
+    <hr class="section-divider">
+    <div style="margin-bottom:1.25rem">
+      <div class="detail-label" style="margin-bottom:10px">Tempo de Reparo</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem 1rem"><div class="detail-label">Início</div><div class="detail-value" style="font-family:var(--font-c);font-size:13px">${c.inicioReparo?fmtDate(c.inicioReparo):'—'}</div></div>
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem 1rem"><div class="detail-label">Fim</div><div class="detail-value" style="font-family:var(--font-c);font-size:13px">${c.fimReparo?fmtDate(c.fimReparo):'—'}</div></div>
+        <div style="background:var(--bg3);border:1px solid ${c.duracaoReparo?'var(--orange-b)':'var(--border)'};border-radius:var(--radius-lg);padding:.9rem 1rem"><div class="detail-label">Duração</div><div style="font-family:var(--font-c);font-size:16px;font-weight:700;color:${c.duracaoReparo?'var(--orange)':'var(--text3)'}">${c.duracaoReparo||'—'}</div></div>
+      </div>
+    </div>
+    ${canEdit&&!isClosed?`
+    <hr class="section-divider">
+    <div style="margin-bottom:1.25rem">
+      <div class="detail-label" style="margin-bottom:8px">Atualizar Status</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select class="status-select" id="novo-status">${allowedSts.map(s=>`<option value="${s}" ${c.status===s?'selected':''}>${SL[s]}</option>`).join('')}</select>
+        <input type="text" id="obs-status" placeholder="Observação (opcional)" style="flex:1;min-width:160px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);padding:7px 10px;font-family:var(--font);font-size:13px;outline:none">
+        <button class="btn btn-primary" style="padding:8px 16px;font-size:13px" onclick="atualizarStatus('${c.id}')">Atualizar</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">Para finalizar, mude para "Ag. validação" — o operador irá confirmar.</div>
+    </div>`:''}
+    ${canValidate?`
+    <hr class="section-divider">
+    <div style="margin-bottom:1.25rem">
+      <div class="detail-label" style="margin-bottom:8px">Validação</div>
+      <div class="alert alert-warn" style="margin-bottom:10px">A manutenção foi realizada. Confirme se o problema foi resolvido.</div>
+      <input type="text" id="obs-validacao" placeholder="Observação (opcional)" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);padding:8px 12px;font-family:var(--font);font-size:13px;outline:none;margin-bottom:10px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-green" onclick="validarChamado('${c.id}',true)">✓ Confirmar — Problema Resolvido</button>
+        <button class="btn btn-secondary" onclick="validarChamado('${c.id}',false)">✕ Rejeitar — Reabrir</button>
+      </div>
+    </div>`:''}
+    ${isAdmin?`
+    <hr class="section-divider">
+    <div style="margin-bottom:1.25rem">
+      <div class="detail-label" style="margin-bottom:8px">Ações Administrativas</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-danger" onclick="if(confirm('Excluir permanentemente?'))deletarChamado('${c.id}')">🗑 Excluir</button>
+        ${c.status!=='aberto'?`<button class="btn btn-secondary" onclick="reverterParaAberto('${c.id}')">↩ Reverter para Aberto</button>`:''}
+      </div>
+    </div>`:''}
+    <hr class="section-divider">
+    <div>
+      <div class="detail-label" style="margin-bottom:8px">Histórico</div>
+      ${(c.historico||[]).slice().reverse().map(h=>`<div class="history-entry"><span class="history-time">${fmtDate(h.time)}</span><span>${h.texto}</span></div>`).join('')||'<div style="color:var(--text3);font-size:12px">Sem registros.</div>'}
+    </div>`;
+}
+
+// ── AÇÕES ─────────────────────────────────────
+window.atualizarStatus=async function(id){
+  const ns=document.getElementById('novo-status').value;
+  const obs=(document.getElementById('obs-status').value||'').trim();
+  const c=allChamados.find(x=>x.id===id); if(!c)return;
+  const agora=new Date().toISOString();
+  const txt=obs?`Status → "${SL[ns]}" por ${CU.nome}. Obs: ${obs}`:`Status → "${SL[ns]}" por ${CU.nome}`;
+  const hist=[...(c.historico||[]),{time:agora,texto:txt,user:CU.login}];
+  const upd={status:ns,historico:hist};
+  if(ns==='em_andamento'&&!c.inicioReparo){upd.inicioReparo=agora;hist.push({time:agora,texto:`⏱ Reparo iniciado por ${CU.nome}`,user:CU.login});}
+  if(ns==='aguardando_validacao'&&c.inicioReparo){
+    upd.fimReparo=agora;
+    const ms=new Date(agora)-new Date(c.inicioReparo);
+    const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);
+    const dur=h>0?`${h}h ${m}min`:`${m}min`;
+    upd.duracaoReparo=dur;
+    hist.push({time:agora,texto:`⏱ Reparo finalizado por ${CU.nome}. Duração: ${dur}`,user:CU.login});
+  }
+  if(ns==='aberto'){upd.inicioReparo=null;upd.fimReparo=null;upd.duracaoReparo=null;}
+  if(fotoBase64_exec){upd.fotoExecucao=fotoBase64_exec;hist.push({time:agora,texto:`Foto da execução por ${CU.nome}`,user:CU.login});fotoBase64_exec=null;}
+  await updateDoc(doc(db,'chamados',id),upd);
+  closeModal('modal-detalhe');
+};
+
+window.validarChamado=async function(id,aprovado){
+  const c=allChamados.find(x=>x.id===id); if(!c)return;
+  const obs=(document.getElementById('obs-validacao')||{value:''}).value||'';
+  const ns=aprovado?'concluido':'aberto';
+  const txt=aprovado?`✓ Validado e concluído por ${CU.nome}${obs?' — '+obs:''}`:`✕ Rejeitado por ${CU.nome}. Reaberto.${obs?' Obs: '+obs:''}`;
+  await updateDoc(doc(db,'chamados',id),{status:ns,historico:[...(c.historico||[]),{time:new Date().toISOString(),texto:txt,user:CU.login}]});
+  closeModal('modal-detalhe');
+};
+
+window.deletarChamado=async function(id){await deleteDoc(doc(db,'chamados',id));closeModal('modal-detalhe');};
+window.reverterParaAberto=async function(id){
+  const c=allChamados.find(x=>x.id===id); if(!c)return;
+  await updateDoc(doc(db,'chamados',id),{status:'aberto',historico:[...(c.historico||[]),{time:new Date().toISOString(),texto:`Revertido para "Aberto" pelo admin ${CU.nome}`,user:CU.login}]});
+  closeModal('modal-detalhe');
+};
+
+// ── NOVO CHAMADO ──────────────────────────────
+window.openModalNovo=function(){
+  ['f-titulo','f-descricao'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('f-prioridade').value='normal';
+  document.getElementById('foto-preview-wrap').innerHTML='📷 Clique para anexar uma foto';
+  document.getElementById('form-alert').innerHTML='';
+  fotoBase64_novo=null; selectedMachine=null;
+  populateFormSelects();
+  document.getElementById('modal-novo').style.display='flex';
+};
+
+function populateFormSelects(){
+  const cat=catalog||CATALOG_DEFAULT;
+  // setores
+  const fs=document.getElementById('f-setor');
+  fs.innerHTML='<option value="">Selecione...</option>'+cat.setores.map(s=>`<option>${s}</option>`).join('');
+  fs.value='';
+  // tipos
+  const ft=document.getElementById('f-tipo');
+  ft.innerHTML='<option value="">Selecione...</option>'+cat.tipos.map(t=>`<option>${t}</option>`).join('');
+  ft.value='';
+  // motivos
+  const fm=document.getElementById('f-motivo');
+  fm.innerHTML='<option value="">Selecione...</option>'+cat.motivos.map(m=>`<option>${m}</option>`).join('');
+  fm.value='';
+  // equipamentos
+  updateFormCatalog();
+}
+
+window.updateFormCatalog=function(){
+  const setor=document.getElementById('f-setor').value;
+  const cat=catalog||CATALOG_DEFAULT;
+  const equips=(cat.equipamentos&&cat.equipamentos[setor])||cat.equipamentos?._outros||[];
+  const sel=document.getElementById('machine-selector');
+  selectedMachine=null;
+  if(equips.length>0){
+    sel.innerHTML=`
+      <div class="machine-grid" id="mg">${equips.map((e,i)=>`
+        <div class="machine-btn" id="mb-${i}" onclick="selectMachine(${i},'${e.replace(/'/g,"\\'")}')">
+          <div class="machine-name">${e.split('—')[0]?.trim()||e}</div>
+          ${e.includes('—')?`<div class="machine-model">${e.split('—')[1]?.trim()}</div>`:''}
+        </div>`).join('')}
+      </div>
+      <div style="margin-top:8px">
+        <div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text3);margin-bottom:5px;font-family:var(--font-c)">Ou descreva outro equipamento:</div>
+        <input type="text" id="f-equip-outro" placeholder="Descreva..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 12px;outline:none" oninput="clearMachineSelection()">
+      </div>`;
+  } else {
+    sel.innerHTML=`<input type="text" id="f-equip-outro" placeholder="Descreva o equipamento..." style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;padding:8px 12px;outline:none">`;
+  }
+};
+
+window.selectMachine=function(i,label){
+  selectedMachine=label;
+  document.querySelectorAll('.machine-btn').forEach(b=>b.classList.remove('selected'));
+  const el=document.getElementById('mb-'+i); if(el)el.classList.add('selected');
+  const o=document.getElementById('f-equip-outro'); if(o)o.value='';
+};
+window.clearMachineSelection=function(){selectedMachine=null;document.querySelectorAll('.machine-btn').forEach(b=>b.classList.remove('selected'));};
+
+window.salvarChamado=async function(){
+  const titulo=document.getElementById('f-titulo').value.trim();
+  const setor=document.getElementById('f-setor').value;
+  const tipo=document.getElementById('f-tipo').value;
+  const prioridade=document.getElementById('f-prioridade').value;
+  const descricao=document.getElementById('f-descricao').value.trim();
+  const motivo=document.getElementById('f-motivo').value;
+  const outroEl=document.getElementById('f-equip-outro');
+  const outro=outroEl?outroEl.value.trim():'';
+  const equipamento=selectedMachine||outro;
+  const al=document.getElementById('form-alert');
+  if(!titulo||!setor||!tipo||!equipamento||!motivo){al.innerHTML='<div class="alert alert-error">Preencha todos os campos obrigatórios.</div>';return;}
+  al.innerHTML='';
+  const btn=document.getElementById('btn-salvar-chamado');
+  btn.disabled=true; btn.textContent='Salvando...';
+  try{
+    const now=new Date().toISOString();
+    await addDoc(collection(db,'chamados'),{
+      titulo,setor,equipamento,tipo,prioridade,motivo,status:'aberto',
+      descricao,foto:fotoBase64_novo||null,fotoExecucao:null,
+      abertoEm:serverTimestamp(),abertoBy:CU.nome,
+      historico:[{time:now,texto:`Chamado aberto por ${CU.nome}`,user:CU.login}]
+    });
+    fotoBase64_novo=null;
+    closeModal('modal-novo');
+  }catch(e){al.innerHTML='<div class="alert alert-error">Erro ao salvar.</div>';}
+  finally{btn.disabled=false;btn.textContent='Abrir Chamado';}
+};
+
+// ── FOTO ──────────────────────────────────────
+window.handleFoto=function(e,pid,slot){
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    if(slot==='novo')fotoBase64_novo=ev.target.result;
+    else fotoBase64_exec=ev.target.result;
+    document.getElementById(pid).innerHTML=`<div class="preview-wrap"><img src="${ev.target.result}"><button onclick="removeFoto(event,'${pid}','${slot}')">✕</button></div>`;
+  };
+  r.readAsDataURL(file);
+};
+window.removeFoto=function(e,pid,slot){e.stopPropagation();if(slot==='novo')fotoBase64_novo=null;else fotoBase64_exec=null;document.getElementById(pid).innerHTML='📷 Clique para anexar uma foto';};
+
+// ── USUÁRIOS ──────────────────────────────────
+function renderUsuarios(){
+  const pb={operador:'b-aberto',tecnico:'b-concluido',admin:'b-urgente'};
+  const pl={operador:'Operador',tecnico:'Técnico',admin:'Administrador'};
+  return`<table class="data-table"><thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Ações</th></tr></thead><tbody>
+    ${allUsers.map(u=>`<tr><td>${u.nome}</td><td style="font-family:var(--font-c);font-size:12px">${u.login}</td><td><span class="badge ${pb[u.perfil]}">${pl[u.perfil]}</span></td><td style="display:flex;gap:8px"><button class="btn-sm" onclick="openModalUsuario('${u.id}')">Editar</button>${u.id!==CU.id?`<button class="btn-sm danger" onclick="deletarUsuario('${u.id}')">Remover</button>`:''}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+window.openModalUsuario=function(uid){
+  editingUserId=uid||null;
+  document.getElementById('user-form-alert').innerHTML='';
+  if(uid){const u=allUsers.find(x=>x.id===uid);document.getElementById('u-nome').value=u.nome;document.getElementById('u-login').value=u.login;document.getElementById('u-senha').value='';document.getElementById('u-perfil').value=u.perfil;document.getElementById('modal-user-title').textContent='Editar Usuário';}
+  else{['u-nome','u-login','u-senha'].forEach(i=>document.getElementById(i).value='');document.getElementById('u-perfil').value='operador';document.getElementById('modal-user-title').textContent='Novo Usuário';}
+  document.getElementById('modal-usuario').style.display='flex';
+};
+window.salvarUsuario=async function(){
+  const nome=document.getElementById('u-nome').value.trim(),login=document.getElementById('u-login').value.trim(),senha=document.getElementById('u-senha').value,perfil=document.getElementById('u-perfil').value;
+  const al=document.getElementById('user-form-alert');
+  if(!nome||!login){al.innerHTML='<div class="alert alert-error">Nome e login são obrigatórios.</div>';return;}
+  if(editingUserId){const upd={nome,login,perfil};if(senha)upd.senha=senha;await updateDoc(doc(db,'users',editingUserId),upd);}
+  else{if(!senha){al.innerHTML='<div class="alert alert-error">Informe uma senha.</div>';return;}if(allUsers.find(u=>u.login===login)){al.innerHTML='<div class="alert alert-error">Login já existente.</div>';return;}await addDoc(collection(db,'users'),{login,senha,nome,perfil});}
+  closeModal('modal-usuario');
+};
+window.deletarUsuario=async function(id){if(!confirm('Remover este usuário?'))return;await deleteDoc(doc(db,'users',id));};
+
+// ── CATÁLOGO ──────────────────────────────────
+function renderCatalogo(){
+  const cat=catalog||CATALOG_DEFAULT;
+  function tagList(arr,tipo){
+    return arr.map((v,i)=>`<span class="catalog-tag">${v}<button onclick="removeCatalogItem('${tipo}',${i})">✕</button></span>`).join('');
+  }
+  function equipSection(){
+    const setores=cat.setores||[];
+    return setores.map(s=>{
+      const equips=(cat.equipamentos&&cat.equipamentos[s])||[];
+      return`<div class="catalog-section" style="margin-bottom:8px">
+        <div class="catalog-head"><span class="catalog-head-title">🏭 ${s}</span></div>
+        <div class="catalog-body">
+          <div>${equips.map((v,i)=>`<span class="catalog-tag">${v}<button onclick="removeEquip('${s}',${i})">✕</button></span>`).join('')}</div>
+          <div class="catalog-add-row">
+            <input type="text" id="ne-${s.replace(/\s/g,'_')}" placeholder="Adicionar equipamento...">
+            <button class="btn btn-secondary" style="padding:6px 14px;font-size:12px" onclick="addEquip('${s}','ne-${s.replace(/\s/g,'_')}')">+ Adicionar</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  return`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div class="catalog-section">
+          <div class="catalog-head"><span class="catalog-head-title">📋 Setores</span></div>
+          <div class="catalog-body">
+            <div>${tagList(cat.setores||[],'setores')}</div>
+            <div class="catalog-add-row"><input type="text" id="n-setor" placeholder="Novo setor..."><button class="btn btn-secondary" style="padding:6px 14px;font-size:12px" onclick="addCatalogItem('setores','n-setor')">+ Adicionar</button></div>
+          </div>
+        </div>
+        <div class="catalog-section" style="margin-top:12px">
+          <div class="catalog-head"><span class="catalog-head-title">🔧 Tipos de Manutenção</span></div>
+          <div class="catalog-body">
+            <div>${tagList(cat.tipos||[],'tipos')}</div>
+            <div class="catalog-add-row"><input type="text" id="n-tipo" placeholder="Novo tipo..."><button class="btn btn-secondary" style="padding:6px 14px;font-size:12px" onclick="addCatalogItem('tipos','n-tipo')">+ Adicionar</button></div>
+          </div>
+        </div>
+        <div class="catalog-section" style="margin-top:12px">
+          <div class="catalog-head"><span class="catalog-head-title">⚠ Motivos / Defeitos</span></div>
+          <div class="catalog-body">
+            <div>${tagList(cat.motivos||[],'motivos')}</div>
+            <div class="catalog-add-row"><input type="text" id="n-motivo" placeholder="Novo motivo..."><button class="btn btn-secondary" style="padding:6px 14px;font-size:12px" onclick="addCatalogItem('motivos','n-motivo')">+ Adicionar</button></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-family:var(--font-c);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px">⚙ Equipamentos por Setor</div>
+        ${equipSection()}
+      </div>
+    </div>`;
+}
+
+window.addCatalogItem=async function(field,inputId){
+  const el=document.getElementById(inputId); if(!el)return;
+  const val=el.value.trim(); if(!val)return;
+  const cat=catalog||CATALOG_DEFAULT;
+  const arr=[...(cat[field]||[]),val];
+  await updateDoc(doc(db,'config','catalog'),{[field]:arr});
+  el.value='';
+};
+window.removeCatalogItem=async function(field,idx){
+  const cat=catalog||CATALOG_DEFAULT;
+  const arr=(cat[field]||[]).filter((_,i)=>i!==idx);
+  await updateDoc(doc(db,'config','catalog'),{[field]:arr});
+};
+window.addEquip=async function(setor,inputId){
+  const el=document.getElementById(inputId); if(!el)return;
+  const val=el.value.trim(); if(!val)return;
+  const cat=catalog||CATALOG_DEFAULT;
+  const equips={...(cat.equipamentos||{})};
+  equips[setor]=[...(equips[setor]||[]),val];
+  await updateDoc(doc(db,'config','catalog'),{equipamentos:equips});
+  el.value='';
+};
+window.removeEquip=async function(setor,idx){
+  const cat=catalog||CATALOG_DEFAULT;
+  const equips={...(cat.equipamentos||{})};
+  equips[setor]=(equips[setor]||[]).filter((_,i)=>i!==idx);
+  await updateDoc(doc(db,'config','catalog'),{equipamentos:equips});
+};
+
+// ── DASHBOARD ─────────────────────────────────
+function renderDashboardHTML(){
+  return`
+    <div class="stats-grid">${Object.entries({Total:allChamados.length,'Em aberto':allChamados.filter(c=>c.status==='aberto').length,'Andamento':allChamados.filter(c=>c.status==='em_andamento').length,'Ag. validação':allChamados.filter(c=>c.status==='aguardando_validacao').length,'Urgentes':allChamados.filter(c=>c.prioridade==='urgente'&&!['concluido','cancelado'].includes(c.status)).length,'Concluídos':allChamados.filter(c=>c.status==='concluido').length}).map(([l,v],i)=>`<div class="stat-card"><div class="stat-label">${l}</div><div class="stat-value ${['sv-orange','sv-blue','sv-yellow','sv-orange','sv-red','sv-green'][i]}">${v}</div></div>`).join('')}</div>
+    <div class="dash-grid">
+      <div class="dash-card"><div class="dash-card-title">Chamados por Status</div><canvas id="ch-status"></canvas></div>
+      <div class="dash-card"><div class="dash-card-title">Chamados por Prioridade</div><canvas id="ch-prio"></canvas></div>
+      <div class="dash-card"><div class="dash-card-title">Chamados por Tipo</div><canvas id="ch-tipo"></canvas></div>
+      <div class="dash-card"><div class="dash-card-title">Chamados por Setor</div><canvas id="ch-setor"></canvas></div>
+      <div class="dash-card"><div class="dash-card-title">Chamados por Mês</div><canvas id="ch-mes"></canvas></div>
+      <div class="dash-card"><div class="dash-card-title">Tempo Médio de Reparo (min)</div><canvas id="ch-tempo"></canvas></div>
+    </div>`;
+}
+
+function renderDashboardCharts(){
+  Object.values(dashCharts).forEach(c=>{try{c.destroy();}catch(e){}});
+  dashCharts={};
+  const co={color:'rgba(255,255,255,0.5)',borderColor:'rgba(255,255,255,0.07)'};
+  const COLORS=['#e8611a','#4f8ef7','#f0b429','#2ecc8a','#e84444','#a855f7','#ec4899','#14b8a6'];
+
+  function count(arr,key){const m={};arr.forEach(x=>{const v=x[key]||'?';m[v]=(m[v]||0)+1;});return m;}
+  function mkDoughnut(id,data){
+    const el=document.getElementById(id); if(!el)return;
+    const keys=Object.keys(data),vals=Object.values(data);
+    dashCharts[id]=new Chart(el,{type:'doughnut',data:{labels:keys,datasets:[{data:vals,backgroundColor:COLORS.slice(0,keys.length),borderWidth:0}]},options:{plugins:{legend:{labels:{color:'rgba(255,255,255,0.6)',font:{size:11,family:'Barlow Condensed'}}}},responsive:true,maintainAspectRatio:true}});
+  }
+  function mkBar(id,labels,vals,label,color){
+    const el=document.getElementById(id); if(!el)return;
+    dashCharts[id]=new Chart(el,{type:'bar',data:{labels,datasets:[{label,data:vals,backgroundColor:color||'#e8611a',borderRadius:4}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'rgba(255,255,255,0.5)',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},y:{ticks:{color:'rgba(255,255,255,0.5)',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}}},responsive:true,maintainAspectRatio:true}});
+  }
+
+  // Status
+  const stMap={'aberto':'Aberto','em_andamento':'Andamento','aguardando_validacao':'Ag. validação','concluido':'Concluído','cancelado':'Cancelado'};
+  const stRaw=count(allChamados,'status');
+  const stData=Object.fromEntries(Object.entries(stRaw).map(([k,v])=>[stMap[k]||k,v]));
+  mkDoughnut('ch-status',stData);
+
+  // Prioridade
+  mkDoughnut('ch-prio',count(allChamados,'prioridade'));
+
+  // Tipo
+  const tipoData=count(allChamados,'tipo');
+  mkBar('ch-tipo',Object.keys(tipoData),Object.values(tipoData),'Chamados','#4f8ef7');
+
+  // Setor
+  const setorData=count(allChamados,'setor');
+  mkBar('ch-setor',Object.keys(setorData),Object.values(setorData),'Chamados','#2ecc8a');
+
+  // Por mês (últimos 6 meses)
+  const months={};
+  for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);const k=d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'});months[k]=0;}
+  allChamados.forEach(c=>{
+    const d=c.abertoEm?.toDate?c.abertoEm.toDate():new Date(c.abertoEm||0);
+    const k=d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'});
+    if(k in months)months[k]++;
+  });
+  mkBar('ch-mes',Object.keys(months),Object.values(months),'Chamados','#e8611a');
+
+  // Tempo médio por tipo (em minutos)
+  const tempoByTipo={};
+  allChamados.filter(c=>c.inicioReparo&&c.fimReparo).forEach(c=>{
+    if(!tempoByTipo[c.tipo])tempoByTipo[c.tipo]=[];
+    tempoByTipo[c.tipo].push((new Date(c.fimReparo)-new Date(c.inicioReparo))/60000);
+  });
+  const tLabels=Object.keys(tempoByTipo);
+  const tVals=tLabels.map(k=>Math.round(tempoByTipo[k].reduce((a,b)=>a+b,0)/tempoByTipo[k].length));
+  if(tLabels.length>0)mkBar('ch-tempo',tLabels,tVals,'Minutos','#f0b429');
+  else{const el=document.getElementById('ch-tempo');if(el)el.closest('.dash-card').innerHTML+='<div style="color:var(--text3);font-size:12px;margin-top:8px">Sem dados de tempo ainda.</div>';}
+}
+
+// ── RELATÓRIO ─────────────────────────────────
+function renderRelatorio(){
+  const byMaq={},bySetor={},byTipo={},byStatus={},byMotivo={};
+  const tempoMaq={},countMaq={};
+  allChamados.forEach(c=>{
+    if(c.equipamento){byMaq[c.equipamento]=(byMaq[c.equipamento]||0)+1;}
+    bySetor[c.setor]=(bySetor[c.setor]||0)+1;
+    if(c.tipo)byTipo[c.tipo]=(byTipo[c.tipo]||0)+1;
+    byStatus[SL[c.status]||c.status]=(byStatus[SL[c.status]||c.status]||0)+1;
+    if(c.motivo)byMotivo[c.motivo]=(byMotivo[c.motivo]||0)+1;
+    if(c.equipamento&&c.inicioReparo&&c.fimReparo){
+      const ms=new Date(c.fimReparo)-new Date(c.inicioReparo);
+      tempoMaq[c.equipamento]=(tempoMaq[c.equipamento]||0)+ms;
+      countMaq[c.equipamento]=(countMaq[c.equipamento]||0)+1;
+    }
+  });
+  const fmtMs=ms=>{const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return h>0?`${h}h ${m}min`:`${m}min`;};
+  const comTempo=allChamados.filter(c=>c.inicioReparo&&c.fimReparo);
+  const mediaGeral=comTempo.length?fmtMs(comTempo.reduce((a,c)=>a+(new Date(c.fimReparo)-new Date(c.inicioReparo)),0)/comTempo.length):null;
+  const top=obj=>Object.entries(obj).sort((a,b)=>b[1]-a[1]);
+  const bar=(v,mx)=>`<div class="rel-bar-wrap"><div class="rel-bar" style="width:${Math.round(v/mx*100)}%"></div></div>`;
+  const sec=(title,data)=>{const mx=data[0]?.[1]||1;return`<div class="rel-card" style="flex:1;min-width:200px"><div class="rel-title">${title}</div>${data.length?data.map(([k,v])=>`<div><div class="rel-row"><span style="color:var(--text2)">${k}</span><span style="font-family:var(--font-c);font-weight:700;color:var(--orange)">${v}</span></div>${bar(v,mx)}</div>`).join(''):'<div style="color:var(--text3);font-size:12px">Sem dados.</div>'}</div>`;};
+  // Tempo médio por equipamento
+  const topEquips=top(byMaq).slice(0,5);
+  const tempoCards=topEquips.map(([k])=>{const cnt=countMaq[k]||0;return{nome:k.length>22?k.substring(0,22)+'…':k,media:cnt?fmtMs(tempoMaq[k]/cnt):null,cnt,chamados:byMaq[k]};});
+  return`
+    <div style="margin-bottom:1.5rem">
+      <div class="rel-title" style="margin-bottom:12px">Tempo médio de reparo por equipamento (top 5)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:1.5rem">
+        ${tempoCards.map(t=>`<div style="background:var(--bg3);border:1px solid ${t.media?'var(--orange-b)':'var(--border)'};border-radius:var(--radius-lg);padding:1rem 1.25rem"><div class="stat-label">${t.nome}</div><div style="font-family:var(--font-c);font-size:22px;font-weight:700;color:${t.media?'var(--orange)':'var(--text3)'};line-height:1.1">${t.media||'—'}</div><div style="font-size:11px;color:var(--text3);margin-top:4px">${t.cnt} reparo(s) · ${t.chamados} total</div></div>`).join('')}
+        ${mediaGeral?`<div style="background:var(--bg3);border:1px solid rgba(46,204,138,.3);border-radius:var(--radius-lg);padding:1rem 1.25rem"><div class="stat-label">Média geral</div><div style="font-family:var(--font-c);font-size:22px;font-weight:700;color:var(--green);line-height:1.1">${mediaGeral}</div><div style="font-size:11px;color:var(--text3);margin-top:4px">${comTempo.length} chamado(s) medido(s)</div></div>`:''}
+      </div>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      ${sec('Por equipamento',top(byMaq).slice(0,8))}
+      ${sec('Por motivo',top(byMotivo).slice(0,8))}
+      ${sec('Por setor',top(bySetor))}
+      ${sec('Por tipo',top(byTipo))}
+      ${sec('Por status',top(byStatus))}
+    </div>`;
+}
+
+// ── EXPORTAR EXCEL ────────────────────────────
+window.exportarExcel=function(){
+  if(!allChamados.length){alert('Nenhum chamado para exportar.');return;}
+  const rows=allChamados.map(c=>({
+    'ID':c.id,
+    'Título':c.titulo,
+    'Status':SL[c.status]||c.status,
+    'Prioridade':c.prioridade,
+    'Setor':c.setor,
+    'Equipamento':c.equipamento||'',
+    'Tipo':c.tipo,
+    'Motivo':c.motivo||'',
+    'Descrição':c.descricao||'',
+    'Aberto por':c.abertoBy,
+    'Aberto em':fmtDate(c.abertoEm),
+    'Início reparo':c.inicioReparo?fmtDate(c.inicioReparo):'',
+    'Fim reparo':c.fimReparo?fmtDate(c.fimReparo):'',
+    'Duração':c.duracaoReparo||'',
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Chamados');
+  // Larguras de coluna
+  ws['!cols']=[{wch:10},{wch:35},{wch:18},{wch:12},{wch:15},{wch:30},{wch:15},{wch:35},{wch:40},{wch:20},{wch:18},{wch:18},{wch:18},{wch:12}];
+  const dt=new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  XLSX.writeFile(wb,`weiku-manutencao-${dt}.xlsx`);
+};
+
+// ── UTILS ─────────────────────────────────────
+window.closeModal=function(id){document.getElementById(id).style.display='none';if(id==='modal-detalhe'){currentDetailId=null;fotoBase64_exec=null;}};
+document.querySelectorAll('.modal-overlay').forEach(el=>{el.addEventListener('click',function(e){if(e.target===this)closeModal(this.id);});});
+
+init();
+</script>
+</body>
+</html>
